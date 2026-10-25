@@ -1743,6 +1743,11 @@ export default function KaizenPoker(){
   const hotseatScreenOwner=gs.mode==="hotseat"&&(gs.phase==="action"||gs.phase==="score")?(modal?.handoffTo||viewerPlayer):null;
   const showHotseatHandoff=!!hotseatScreenOwner&&hotseatScreenOwner!==hotseatReadyPlayer;
   const pClr=viewerPlayer==="A"?"#ff5a4e":"#34a3ff";
+  // Score-phase modals: show Modifies already applied this round as stickers, so a
+  // second Modify doesn't land on the same card by accident.
+  const modPl=modal?.player||modal?.pl||gs.currentPlayer;
+  const modSt=id=>{if(!gs._scoreFlow)return{};const m=foldMods(getAppliedMods(gs,modPl),id);return m?{rankSticker:m.rank,suitSticker:m.suit}:{};};
+  const isModded=id=>!!(gs._scoreFlow&&foldMods(getAppliedMods(gs,modPl),id));
   const eb=gs.mode==="hotseat"&&modal?.player?<span style={{color:modal.player==="A"?"#ff9a93":"#8fc5ff"}}>Player {modal.player}</span>:undefined;
   const chipGoal=7;
   const chipStrip=(pl,count,color)=>Array.from({length:chipGoal},(_,i)=><span key={pl+i} style={{width:10,height:10,borderRadius:"50%",display:"inline-block",background:i<count?color:"#12142a",boxShadow:i<count?`0 0 10px ${color}88`:"inset 0 1px 2px #0008",border:`1px solid ${i<count?color+"88":"#3d4470"}`,animation:i===count-1?"chipBounce .45s cubic-bezier(.26,1.5,.42,1)":"none"}}/>);
@@ -2152,11 +2157,12 @@ export default function KaizenPoker(){
       {modal.hint&&<p className="kp-modal-hint">{modal.hint}</p>}
       {modal.showHand&&<div style={{marginBottom:8}}>
         <div className="kp-modal-label">Your scoring hand</div>
-        <div style={{display:"flex",gap:4,marginBottom:6}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id}/>)}</div></div>}
+        <div style={{display:"flex",gap:4,marginBottom:6}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id} {...modSt(id)}/>)}</div></div>}
       {modal.statsPlayer&&<div style={{marginBottom:8,display:"flex",justifyContent:"flex-start"}}><DeckStats gs={gs} player={modal.statsPlayer} viewerPlayer={viewerPlayer}/></div>}
+      {modal.cards.some(isModded)&&<p className="kp-modal-hint">Cards with stickers were already modified this round — you can still pick one to stack another change.</p>}
       <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
-        {sortC(modal.cards).map(id=>{const v=!modal.filter||modal.filter(id);
-          return <PreviewCard key={id} id={id} dimmed={!v||!tutorialAllows("modalCard",id)} onClick={v&&tutorialAllows("modalCard",id)?()=>modal.onPick(id):undefined} glow={v&&tutorialAllows("modalCard",id)?"#f5b942":undefined}/>;})}</div>
+        {sortC(modal.cards).map(id=>{const v=!modal.filter||modal.filter(id);const md=isModded(id);
+          return <div key={id} style={{opacity:md?0.6:1}}><PreviewCard id={id} {...modSt(id)} dimmed={!v||!tutorialAllows("modalCard",id)} onClick={v&&tutorialAllows("modalCard",id)?()=>modal.onPick(id):undefined} glow={v&&tutorialAllows("modalCard",id)&&!md?"#f5b942":undefined}/></div>;})}</div>
       {modal.canCancel&&<Btn label={modal.cancelLabel||"Cancel"} bg={BTN_QUIET} onClick={modal.onCancel} disabled={gs.mode==="tutorial"&&tutorialPrompt?.expect?.kind==="modalCard"}/>}</Modal>}
     {modal?.type==="soloLookup"&&<Modal title="Challenger Lookup">
       <div style={{display:"grid",gap:6}}>
@@ -2208,19 +2214,19 @@ export default function KaizenPoker(){
       <div style={{display:"flex",gap:8,justifyContent:"center"}}><Btn label="Play It" bg={BTN_PRIMARY} onClick={modal.onYes}/><Btn label="Cancel" bg={BTN_QUIET} onClick={modal.onNo}/></div></Modal>}
     {modal?.type==="pickRank"&&<Modal title={modal.title} eyebrow={eb}>
       {modal.showHand&&<div style={{marginBottom:8}}><div className="kp-modal-label">Your scoring hand</div>
-        <div style={{display:"flex",gap:4,marginBottom:4}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id}/>)}</div></div>}
+        <div style={{display:"flex",gap:4,marginBottom:4}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id} {...modSt(id)}/>)}</div></div>}
       <div style={{display:"flex",flexWrap:"wrap",gap:6,justifyContent:"center"}}>
         {modal.ranks.map(r=>(<button key={r} onClick={()=>modal.onPick(r)} disabled={!tutorialAllows("modalRank",r)} style={{width:44,height:44,borderRadius:9,background:"#12142a",border:"2px solid #f5b94266",color:tutorialAllows("modalRank",r)?"#f5b942":"#6b7280",fontSize:18,cursor:tutorialAllows("modalRank",r)?"pointer":"default",fontFamily:FONT_DISPLAY,display:"flex",alignItems:"center",justifyContent:"center",opacity:tutorialAllows("modalRank",r)?1:0.45,boxShadow:"0 3px 0 rgba(0,0,0,.4)"}}>{r}</button>))}</div>
       {modal.onCancel&&<div style={{display:"flex",justifyContent:"center",marginTop:10}}><Btn label={modal.cancelLabel||"Cancel"} bg={BTN_QUIET} onClick={modal.onCancel} disabled={gs.mode==="tutorial"&&tutorialPrompt?.expect?.kind==="modalRank"}/></div>}</Modal>}
     {modal?.type==="pickSuit"&&<Modal title={modal.title} eyebrow={eb}>
       {modal.showHand&&<div style={{marginBottom:8}}><div className="kp-modal-label">Your scoring hand</div>
-        <div style={{display:"flex",gap:4,marginBottom:4}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id}/>)}</div></div>}
+        <div style={{display:"flex",gap:4,marginBottom:4}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id} {...modSt(id)}/>)}</div></div>}
       <div style={{display:"flex",gap:12,justifyContent:"center"}}>
         {SO.map(s=>(<button key={s} onClick={()=>modal.onPick(s)} disabled={!tutorialAllows("modalSuit",s)} style={{width:56,height:56,borderRadius:10,background:"#12142a",border:`2px solid ${SC[s]}88`,color:tutorialAllows("modalSuit",s)?SC[s]:"#6b7280",fontSize:28,cursor:tutorialAllows("modalSuit",s)?"pointer":"default",display:"flex",alignItems:"center",justifyContent:"center",opacity:tutorialAllows("modalSuit",s)?1:0.45,boxShadow:"0 3px 0 rgba(0,0,0,.4)"}}>{SUITS[s]}</button>))}</div>
       {modal.onCancel&&<div style={{display:"flex",justifyContent:"center",marginTop:10}}><Btn label={modal.cancelLabel||"Cancel"} bg={BTN_QUIET} onClick={modal.onCancel} disabled={gs.mode==="tutorial"&&tutorialPrompt?.expect?.kind==="modalSuit"}/></div>}</Modal>}
     {modal?.type==="queen2"&&<Modal title={`${modal.queenSourceLabel||"Remember"} · Change ${CM[modal.cardId].name}?`} eyebrow={gs.mode==="hotseat"?<span style={{color:modal.pl==="A"?"#ff9a93":"#8fc5ff"}}>Player {modal.pl}</span>:undefined}>
       {modal.showHand&&<div style={{marginBottom:8}}><div className="kp-modal-label">Your scoring hand</div>
-        <div style={{display:"flex",gap:4,marginBottom:4}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id}/>)}</div></div>}
+        <div style={{display:"flex",gap:4,marginBottom:4}}>{sortC(modal.showHand).map(id=><PreviewCard key={id} id={id} {...modSt(id)}/>)}</div></div>}
       <div style={{display:"flex",justifyContent:"center",marginBottom:10}}><Card id={modal.cardId}/></div>
       <p className="kp-modal-hint" style={{textAlign:"center"}}>This 2 is unmodified, so {modal.queenSourceLabel||"a scrapped Queen"} lets you change it.</p>
       <div style={{display:"flex",gap:6,justifyContent:"center",flexWrap:"wrap"}}>
