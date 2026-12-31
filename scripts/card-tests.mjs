@@ -633,6 +633,27 @@ const TESTS = [
     if (g.aChips !== 2) fail(`expected A to take 2 chips, got ${g.aChips}`);
     if (g._pot !== 1) fail(`pot should reset to 1, got ${g._pot}`);
   } },
+  { name: "Solo aces — lookup, preview and showdown agree", run: async (page, base) => {
+    for(const id of ["AC","AD","AH","AS"]){
+      const name=id==="AS"?"Flush Five":"Flush House";
+      await setState(page,scoreScenario(base,{mode:"solo",_soloDifficulty:"easy",_soloReveal:null,
+        aHand:["8H","8S","8D","6H","6C"],bHand:[],bDeck:[id,"3C"]}));
+      const preview=await evalUntil(page,expected=>[...document.querySelectorAll("div")].some(el=>el.textContent===expected),name);
+      if(!preview) fail(id+" preview missing "+name);
+      await page.evaluate(()=>[...document.querySelectorAll("button")].find(b=>b.textContent==="Challenger Lookup").click());
+      const lookup=await evalUntil(page,expected=>{
+        const active=document.querySelectorAll('.kp-challenger-lookup [aria-current="true"]');
+        return active.length===1&&active[0].textContent.includes(expected)&&
+          active[0].querySelectorAll("svg").length===(expected==="Flush Five"?1:3);
+      },name);
+      if(!lookup) fail(id+" highlighted the wrong Challenger hand");
+      await clickModalText(page,"Close");
+      await clickReveal(page);
+      if(!await waitReveal(page)) fail("no reveal for "+id);
+      const g=await getState(page);
+      if(g._soloReveal.handName!==name||g._revealWinner!=="B") fail(id+" incorrect showdown");
+    }
+  } },
   { name: "Solo tie — the Challenger no longer wins ties", run: async (page, base) => {
     await setState(page, scoreScenario(base, { mode: "solo", aHand: ["9C", "9D", "5H", "6S", "2C"], bHand: [], bDeck: ["3C", "8D"] }));
     await clickReveal(page);

@@ -72,9 +72,10 @@ function displayOrder(cardIds,mods=[]){
 }
 function evalChallenger(cardId){
   const card=CM[cardId];
-  const lookup=card?CHALLENGER_LOOKUP[card.rank]:null;
+  const lookup=CHALLENGER_LOOKUP[cardId];
   if(!card||!lookup)return {card:null,handRank:13,handName:"Flush Five",description:"No Challenger card available"};
-  return {card,rank:card.rank,...lookup};
+  const {rank,handName,handRank,description}=lookup;
+  return {card,rank,handName,handRank,description};
 }
 function isMatchOver(gs){
   if(gs.mode==="tutorial")return false;

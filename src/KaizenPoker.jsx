@@ -30,6 +30,7 @@ import {
   TUTORIAL_TOTAL_ROUNDS,
 } from "./tutorialScript.js";
 import { trackUmami, trackUmamiScreen } from "./umami.js";
+import { SuitGlyph } from "./GraphicCard.jsx";
 import { RO, FACE, CARDS, CM, SUITS, SC, SO, SOLO_DIFFICULTIES, CHALLENGER_LOOKUP, CHALLENGER_ROWS, isSoloMode, lowerRanks, higherRanks, adjacentRanks } from "./gameData.js";
 import { evalHand, compareHands, sortC, drawCards, displayOrder, evalChallenger, isMatchOver, getMatchWinner, getRoundRequirements, initGame, cloneGs, tutorialRoundState } from "./engine.js";
 import { migrateGameState, validateGameState } from "./gameState.js";
@@ -1691,7 +1692,7 @@ export default function KaizenPoker(){
   const challengerDisplayCardId=easySoloMode
     ?(showingRevealedChallengerCard?(gs._soloReveal?.cardId||null):(gs.bDeck[0]||null))
     :null;
-  const challengerDisplayLookup=challengerDisplayCardId?CHALLENGER_LOOKUP[CM[challengerDisplayCardId].rank]:null;
+  const challengerDisplayLookup=CHALLENGER_LOOKUP[challengerDisplayCardId];
   const hand=getH(gs,viewerPlayer);
   const actionsLeft=gs.actionsRequired-gs.regularActionsPlayed+gs.bonusActions;
   const soloIntroMessage=CHIPPY_COPY.soloIntro.message;
@@ -1833,7 +1834,6 @@ export default function KaizenPoker(){
         ?(w==="A"?"Player A wins the game!":w==="B"?"Player B wins the game!":"Game ends in a tie!")
         :(w==="A"?`Player A wins ${chipWord}!`:w==="B"?`Player B wins ${chipWord}!`:"Tie! The chip rolls over"));
     const postQueue=revealPostQueue(gs);
-    const soloRow=isSoloMode(gs.mode)&&gs._soloReveal?.cardId?CHALLENGER_LOOKUP[CM[gs._soloReveal.cardId].rank]:null;
     const shell=(
       <div style={{padding:isFinal?24:16,background:"linear-gradient(180deg,#262b4cf6,#191c36fa)",borderRadius:isFinal?24:18,border:`3px solid ${wClr}`,boxShadow:isFinal?`0 8px 0 rgba(0,0,0,.4), 0 40px 100px ${wClr}44, inset 0 2px 0 rgba(255,255,255,.08)`:`0 6px 0 rgba(0,0,0,.4), 0 24px 60px ${wClr}33, inset 0 2px 0 rgba(255,255,255,.08)`,animation:"revealRise 0.4s cubic-bezier(.26,1.36,.42,1)",position:"relative",zIndex:32,overflow:"hidden",maxWidth:isFinal?980:undefined,width:"100%",margin:"auto",flexShrink:0}}>
         <div style={{position:"absolute",inset:0,background:"linear-gradient(120deg,transparent 0%,rgba(255,255,255,.05) 22%,transparent 46%)",backgroundSize:"240px 100%",animation:"brassShine 5.5s linear infinite",pointerEvents:"none",opacity:.55}}/>
@@ -1891,7 +1891,7 @@ export default function KaizenPoker(){
                 </div>
                 <div style={{textAlign:"center",marginBottom:6}}><span style={{display:"inline-block",padding:"4px 14px",borderRadius:9,background:"#12142a",border:"2px solid #34a3ff",color:"#7ec3ff",fontWeight:400,fontSize:13,fontFamily:FONT_DISPLAY,letterSpacing:.6,whiteSpace:"nowrap",boxShadow:"0 3px 0 rgba(0,0,0,.4), 0 0 14px #34a3ff33",animation:"scorePunch .42s cubic-bezier(.26,1.5,.42,1) .38s backwards"}}>{bE.handName}</span></div>
                 <div style={{textAlign:"center",marginTop:6,fontSize:isFinal?11:10,color:w==="B"?"#f3d7a4":"#9b97b2",letterSpacing:.25,lineHeight:1.4}}>
-                  {soloRow?.rankLabel?`${soloRow.rankLabel} maps to ${bE.handName}. `:""}{gs._soloReveal?.description||bE.description}
+                  {gs._soloReveal?.description||bE.description}
                 </div>
               </div>
             </div>
@@ -2019,7 +2019,7 @@ export default function KaizenPoker(){
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:6}}>
                 <div className="kp-section-label" style={{color:"#8fc5ff"}}>CHALLENGER DECK</div>
                 <button
-                  onClick={()=>setModal({type:"soloLookup",activeRank:gs._soloReveal?.cardId?CM[gs._soloReveal.cardId].rank:null})}
+                  onClick={()=>setModal({type:"soloLookup",activeCard:gs._soloReveal?.cardId??challengerDisplayCardId})}
                   className="kp-pill"
                   style={{padding:"4px 12px",fontSize:10}}
                 >
@@ -2165,17 +2165,22 @@ export default function KaizenPoker(){
           return <div key={id} style={{opacity:md?0.6:1}}><PreviewCard id={id} {...modSt(id)} dimmed={!v||!tutorialAllows("modalCard",id)} onClick={v&&tutorialAllows("modalCard",id)?()=>modal.onPick(id):undefined} glow={v&&tutorialAllows("modalCard",id)&&!md?"#f5b942":undefined}/></div>;})}</div>
       {modal.canCancel&&<Btn label={modal.cancelLabel||"Cancel"} bg={BTN_QUIET} onClick={modal.onCancel} disabled={gs.mode==="tutorial"&&tutorialPrompt?.expect?.kind==="modalCard"}/>}</Modal>}
     {modal?.type==="soloLookup"&&<Modal title="Challenger Lookup">
-      <div style={{display:"grid",gap:6}}>
-        <div className="kp-modal-label" style={{display:"grid",gridTemplateColumns:"70px 160px 1fr",gap:8,alignItems:"center",padding:"0 8px",margin:0}}>
-          <div>Rank</div>
+      <div className="kp-challenger-lookup">
+        <div className="kp-modal-label">
+          <div>Chal.</div>
           <div>Maps To</div>
           <div>Definition</div>
         </div>
         {CHALLENGER_ROWS.map(row=>{
-          const active=modal.activeRank===row.rank;
+          const active=CHALLENGER_LOOKUP[modal.activeCard]===row;
           return(
-            <div key={row.rank} style={{display:"grid",gridTemplateColumns:"70px 160px 1fr",gap:8,alignItems:"center",padding:"6px 8px",borderRadius:10,background:active?"#34a3ff1f":"#12142acc",border:active?"2px solid #34a3ff88":"2px solid #2c3152"}}>
-              <div style={{fontSize:12,fontWeight:900,color:active?"#8fd0ff":"#dfe8ef"}}>{row.rank} <span aria-hidden="true">→</span></div>
+            <div key={row.handRank} aria-current={active?"true":undefined} style={{padding:"6px 8px",borderRadius:10,background:active?"#34a3ff1f":"#12142acc",border:active?"2px solid #34a3ff88":"2px solid #2c3152"}}>
+              <div className="kp-challenger-card" style={{color:active?"#8fd0ff":"#dfe8ef"}}>
+                {row.rank}
+                {row.suits&&<span className="kp-challenger-suits" role="img" aria-label={row.suits.map(s=>SUITS[s]).join(" or ")}>
+                  {row.suits.map(s=><span key={s} style={{color:SC[s]}}><SuitGlyph suit={s}/></span>)}
+                </span>}
+              </div>
               <div style={{fontSize:12,fontWeight:700,color:active?"#f5fbff":"#c8d6e2"}}>{row.handName}</div>
               <div style={{fontSize:11,color:active?"#dceaf6":"#92a4b5",lineHeight:1.35}}>{row.description}</div>
             </div>

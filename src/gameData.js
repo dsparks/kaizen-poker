@@ -141,20 +141,24 @@ const SOLO_DIFFICULTIES={
   easy:"easy",
   difficult:"difficult",
 };
-const CHALLENGER_LOOKUP={
-  "2":{handRank:0,handName:"High Card",description:"Highest single card, no other hand achieved"},
-  "3":{handRank:1,handName:"Pair",description:"Two cards of the same rank"},
-  "4":{handRank:2,handName:"Twins",description:"Two cards of the same rank and suit"},
-  "5":{handRank:3,handName:"Two Pair",description:"Two different pairs"},
-  "6":{handRank:4,handName:"Three of a Kind",description:"Three cards of the same rank"},
-  "7":{handRank:5,handName:"Straight",description:"Five sequentially ranked cards, suits irrelevant"},
-  "8":{handRank:6,handName:"Flush",description:"Five cards of the same suit, ranks irrelevant"},
-  "9":{handRank:7,handName:"Full House",description:"Three of a kind plus a pair"},
-  "10":{handRank:8,handName:"Four of a Kind",description:"Four cards of the same rank"},
-  "J":{handRank:9,handName:"Straight Flush",description:"Five sequentially ranked cards of the same suit"},
-  "Q":{handRank:10,handName:"Royal Flush",description:"A straight flush of 10, J, Q, K, A"},
-  "K":{handRank:11,handName:"Five of a Kind",description:"Five cards of the same rank"},
-  "A":{handRank:13,handName:"Flush Five",description:"Top-tier Challenger result: Flush House / Flush Five"},
-};
-const CHALLENGER_ROWS=["2","3","4","5","6","7","8","9","10","J","Q","K","A"].map(rank=>({rank,...CHALLENGER_LOOKUP[rank]}));
+const CHALLENGER_ROWS=[
+  {rank:"2",handRank:0,handName:"High Card",description:"Highest single card, no other hand achieved"},
+  {rank:"3",handRank:1,handName:"Pair",description:"Two cards of the same rank"},
+  {rank:"4",handRank:2,handName:"Twins",description:"Two cards of the same rank and suit"},
+  {rank:"5",handRank:3,handName:"Two Pair",description:"Two different pairs"},
+  {rank:"6",handRank:4,handName:"Three of a Kind",description:"Three cards of the same rank"},
+  {rank:"7",handRank:5,handName:"Straight",description:"Five sequentially ranked cards, suits irrelevant"},
+  {rank:"8",handRank:6,handName:"Flush",description:"Five cards of the same suit, ranks irrelevant"},
+  {rank:"9",handRank:7,handName:"Full House",description:"Three of a kind plus a pair"},
+  {rank:"10",handRank:8,handName:"Four of a Kind",description:"Four cards of the same rank"},
+  {rank:"J",handRank:9,handName:"Straight Flush",description:"Five sequentially ranked cards of the same suit"},
+  {rank:"Q",handRank:10,handName:"Royal Flush",description:"A straight flush of 10, J, Q, K, A"},
+  {rank:"K",handRank:11,handName:"Five of a Kind",description:"Five cards of the same rank"},
+  {rank:"A",suits:["C","D","H"],handRank:12,handName:"Flush House",description:"A full house with all five cards in one suit"},
+  {rank:"A",suits:["S"],handRank:13,handName:"Flush Five",description:"Five cards of the same rank and suit"},
+];
+// Index the displayed rows by full card ID so the ace exception applies everywhere.
+const CHALLENGER_LOOKUP=Object.fromEntries(CHALLENGER_ROWS.flatMap(row=>
+  (row.suits??SO).map(suit=>[row.rank+suit,row])
+));
 export { SUITS, SC, SO, TI, TC, SOLO_TARGET_CHIPS, SOLO_DIFFICULTIES, CHALLENGER_LOOKUP, CHALLENGER_ROWS, isSoloMode };

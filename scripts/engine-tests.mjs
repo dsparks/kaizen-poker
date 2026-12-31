@@ -1,11 +1,22 @@
 import assert from "node:assert/strict";
-import { CARDS } from "../src/gameData.js";
-import { compareHands, drawCards, evalHand, initGame } from "../src/engine.js";
+import { CARDS, CHALLENGER_ROWS, RV } from "../src/gameData.js";
+import { compareHands, drawCards, evalChallenger, evalHand, initGame } from "../src/engine.js";
 import { GAME_STATE_VERSION, migrateGameState, validateGameState } from "../src/gameState.js";
 import { reduceGameCommand } from "../src/rulesEngine.js";
 import { hashSeed, randomIndexFromState, shuffleFromState } from "../src/rng.js";
 
 const ids=CARDS.map(card=>card.id);
+{
+  assert.equal(CHALLENGER_ROWS.length,14);
+  for(const {id,rank,suit} of CARDS){
+    const matches=CHALLENGER_ROWS.filter(row=>row.rank===rank&&(!row.suits||row.suits.includes(suit)));
+    assert.equal(matches.length,1,id);
+    const result=evalChallenger(id);
+    assert.equal(result.handRank,id==="AS"?13:RV[rank],id);
+    assert.equal(result.handName,matches[0].handName,id);
+    if(rank==="A")assert.equal(result.handName,id==="AS"?"Flush Five":"Flush House",id);
+  }
+}
 const completeState=()=>migrateGameState({
   mode:"hotseat",phase:"action",round:1,firstPlayer:"A",currentPlayer:"A",
   actionsRequired:2,regularActionsPlayed:0,bonusActions:0,_aReq:2,_bReq:2,
